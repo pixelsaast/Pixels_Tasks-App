@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Community Task Board • Pixel Orange</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+ 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: 'VT323', monospace;
+      background: linear-gradient(135deg, #ff6b00, #ff8c00);
+      color: #fffde7;
+      min-height: 100vh;
+    }
+    h1 {
+      font-family: 'Press Start 2P', cursive;
+      font-size: clamp(18px, 5vw, 28px);
+      text-align: center;
+      margin: 16px 0 24px;
+      color: #fff176;
+      text-shadow: 3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    }
+    .logo {
+      text-align: center;
+      margin-bottom: 32px;
+      font-size: 1.6rem;
+      color: #fff176;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .sector {
+      background: #ff8c00;
+      border: 4px solid #c45100;
+      border-radius: 8px;
+      box-shadow: 6px 6px 0 #000;
+      padding: 16px;
+      transition: transform 0.08s;
+    }
+    .sector:hover { transform: translate(2px, 2px); box-shadow: 4px 4px 0 #000; }
+    .sector h2 {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 14px;
+      margin: 0 0 12px;
+      color: #000;
+      text-shadow: 1px 1px 0 #fff176;
+    }
+    .add-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    input[type="text"] {
+      flex: 1;
+      font-family: 'VT323', monospace;
+      font-size: 18px;
+      padding: 8px 12px;
+      border: 3px solid #000;
+      border-radius: 4px;
+      background: #fffef0;
+      color: #111;
+    }
+    button.add-btn, button.update-title-btn {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 12px;
+      padding: 8px 14px;
+      background: #000;
+      color: #ffeb3b;
+      border: 3px solid #000;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    button.add-btn:hover, button.update-title-btn:hover {
+      background: #ffeb3b;
+      color: #000;
+    }
+    ul { list-style: none; margin: 0; padding: 0; min-height: 60px; }
+    li {
+      background: #fff176;
+      color: #111;
+      font-size: 17px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      border: 3px solid #c45100;
+      border-radius: 4px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 2px 2px 0 #000;
+    }
+    .delete-btn {
+      background: #d32f2f;
+      color: white;
+      border: none;
+      font-size: 18px;
+      width: 32px;
+      height: 32px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .export-bar {
+      text-align: center;
+      margin: 40px 0;
+    }
+    .export-bar button {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 13px;
+      padding: 12px 24px;
+      margin: 0 12px 12px;
+      background: #000;
+      color: #ffeb3b;
+      border: 4px solid #000;
+      border-radius: 6px;
+      cursor: pointer;
+      min-width: 160px;
+    }
+    .export-bar button:hover { background: #ffeb3b; color: #000; }
+    #export-status {
+      text-align: center;
+      font-size: 1.2rem;
+      margin: 10px 0;
+      color: #fff176;
+      min-height: 1.4rem;
+    }
+    .title-editor {
+      display: flex;
+      gap: 12px;
+      max-width: 700px;
+      margin: 0 auto 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+    }
+    .title-editor label {
+      font-size: 1.3rem;
+      color: #fffde7;
+    }
+
+    /* PRINT LAYOUT */
+    #print-view {
+      position: absolute;
+      left: -9999px;
+      width: 794px;
+      background: #fffef0;
+      color: #111;
+      padding: 40px 50px;
+      font-family: 'VT323', monospace;
+      border: 4px solid #ff8c00;
+    }
+    #print-view .print-header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    #print-view .print-logo {
+      margin-bottom: 16px;
+    }
+    #print-view .print-logo .fallback {
+      font-size: 3rem;
+      color: #ff6b00;
+    }
+    #print-view h1 {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 24px;
+      color: #ff6b00;
+      margin: 0;
+    }
+    #print-view .print-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 36px 48px;
+    }
+    #print-view .print-sector {
+      border-bottom: 3px dashed #ff8c00;
+      padding-bottom: 20px;
+    }
+    #print-view .print-sector h2 {
+      font-family: 'Press Start 2P', cursive;
+      font-size: 17px;
+      color: #c45100;
+      margin: 0 0 14px;
+    }
+    #print-view .print-task {
+      font-size: 19px;
+      margin: 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    #print-view .star-bullet {
+      font-size: 22px;
+      color: #ff6b00;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <h1>COMMUNITY TASK BOARD</h1>
+  <div class="logo">✦ Pixels ✦</div>
+
+  <div class="container">
+    <div class="grid" id="sectors-grid"></div>
+
+    <div class="title-editor">
+      <label for="printTitleInput">Print Title:</label>
+      <input type="text" id="printTitleInput" value="COMMUNITY TASK BOARD" style="flex: 1; max-width: 500px;">
+      <button class="update-title-btn" onclick="updatePrintTitle()">Update Title</button>
+    </div>
+
+    <div class="export-bar">
+      <button onclick="exportAs('png')">Save as PNG</button>
+      <button onclick="exportAs('pdf')">Save as PDF</button>
+    </div>
+    <div id="export-status"></div>
+  </div>
+
+  <!-- Hidden print layout -->
+  <div id="print-view">
+    <div class="print-header">
+      <div class="print-logo">
+        <!-- <img src="logo.png" alt="Pixels Logo" crossorigin="anonymous"> -->
+        <div class="fallback"> PIXELS </div>
+      </div>
+      <h1 id="print-title">COMMUNITY TASK BOARD</h1>
+    </div>
+    <div class="print-grid" id="print-grid"></div>
+  </div>
+
+  <script>
+    const printTitleInput = document.getElementById("printTitleInput");
+    const printTitleElement = document.getElementById("print-title");
+
+    // Initial value
+    printTitleInput.value = "COMMUNITY TASK BOARD";
+    printTitleElement.textContent = printTitleInput.value;
+
+    function updatePrintTitle() {
+      const newTitle = printTitleInput.value.trim() || "COMMUNITY TASK BOARD";
+      printTitleElement.textContent = newTitle;
+      document.getElementById("export-status").textContent = "Title updated!";
+      setTimeout(() => {
+        document.getElementById("export-status").textContent = "";
+      }, 2000);
+    }
+
+    const sectors = [
+      { id: "marketing",        title: "Marketing" },
+      { id: "pr",               title: "PR" },
+      { id: "hr",               title: "HR" },
+      { id: "event-management", title: "Event Management" },
+      { id: "photographers",    title: "Photographers (Media)" },
+      { id: "graphic-designers",title: "Graphic Designers" }
+    ];
+
+    const grid = document.getElementById("sectors-grid");
+
+    sectors.forEach(s => {
+      const div = document.createElement("div");
+      div.className = "sector";
+      div.innerHTML = `
+        <h2>${s.title}</h2>
+        <div class="add-row">
+          <input type="text" id="input-${s.id}" placeholder="New task..." />
+          <button class="add-btn" onclick="addTask('${s.id}')">ADD</button>
+        </div>
+        <ul id="list-${s.id}"></ul>
+      `;
+      grid.appendChild(div);
+    });
+
+    function addTask(sectorId) {
+      const input = document.getElementById(`input-${sectorId}`);
+      const text = input.value.trim();
+      if (!text) return;
+      const ul = document.getElementById(`list-${sectorId}`);
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <span>${text}</span>
+        <button class="delete-btn" onclick="deleteTask('${sectorId}', this)">×</button>
+      `;
+      ul.appendChild(li);
+      input.value = "";
+      saveSector(sectorId);
+    }
+
+    function deleteTask(sectorId, btn) {
+      btn.parentElement.remove();
+      saveSector(sectorId);
+    }
+
+    function saveSector(sectorId) {
+      const ul = document.getElementById(`list-${sectorId}`);
+      const tasks = Array.from(ul.children).map(li => li.querySelector("span").textContent);
+      localStorage.setItem(`tasks_${sectorId}`, JSON.stringify(tasks));
+    }
+
+    function loadAll() {
+      sectors.forEach(s => {
+        const saved = localStorage.getItem(`tasks_${s.id}`);
+        if (!saved) return;
+        const tasks = JSON.parse(saved);
+        const ul = document.getElementById(`list-${s.id}`);
+        tasks.forEach(text => {
+          const li = document.createElement("li");
+          li.innerHTML = `
+            <span>${text}</span>
+            <button class="delete-btn" onclick="deleteTask('${s.id}', this)">×</button>
+          `;
+          ul.appendChild(li);
+        });
+      });
+    }
+
+    function buildPrintView() {
+      const printGrid = document.getElementById("print-grid");
+      printGrid.innerHTML = "";
+      sectors.forEach(s => {
+        const ul = document.getElementById(`list-${s.id}`);
+        if (ul.children.length === 0) return;
+        const div = document.createElement("div");
+        div.className = "print-sector";
+        div.innerHTML = `<h2>${s.title}</h2>`;
+        Array.from(ul.children).forEach(li => {
+          const taskText = li.querySelector("span").textContent;
+          const taskDiv = document.createElement("div");
+          taskDiv.className = "print-task";
+          taskDiv.innerHTML = `
+            <span class="star-bullet">★</span>
+            <span>${taskText}</span>
+          `;
+          div.appendChild(taskDiv);
+        });
+        printGrid.appendChild(div);
+      });
+    }
+
+    async function exportAs(type) {
+      const status = document.getElementById("export-status");
+      status.textContent = "Preparing export...";
+
+      buildPrintView();
+      await new Promise(r => setTimeout(r, 800));
+
+      const element = document.getElementById("print-view");
+
+      try {
+        const canvas = await html2canvas(element, {
+          scale: 2.8,
+          useCORS: true,
+          allowTaint: true,
+          logging: true,
+          backgroundColor: '#fffef0',
+          windowWidth: element.scrollWidth,
+          windowHeight: element.scrollHeight,
+          width: element.scrollWidth,
+          height: element.scrollHeight
+        });
+
+        if (type === "png") {
+          const link = document.createElement("a");
+          link.download = "community-tasks.png";
+          link.href = canvas.toDataURL("image/png");
+          link.click();
+          status.textContent = "PNG saved!";
+        } else if (type === "pdf") {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+          const pdfW = pdf.internal.pageSize.getWidth();
+          const pdfH = pdf.internal.pageSize.getHeight();
+          const margin = 10;
+          const maxW = pdfW - margin * 2;
+          const maxH = pdfH - margin * 2;
+          const ratio = Math.min(maxW / canvas.width, maxH / canvas.height);
+          const imgW = canvas.width * ratio;
+          const imgH = canvas.height * ratio;
+
+          pdf.addImage(canvas.toDataURL("image/png"), "PNG",
+            (pdfW - imgW) / 2, margin,
+            imgW, imgH
+          );
+          pdf.save("community-tasks.pdf");
+          status.textContent = "PDF saved!";
+        }
+      } catch (err) {
+        console.error("Export failed:", err);
+        status.textContent = "Export failed – check console (F12)";
+        alert("Export failed. See browser console for details.");
+      }
+    }
+
+    // Start
+    loadAll();
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        const active = document.activeElement;
+        if (active.tagName === "INPUT") {
+          if (active.id.startsWith("input-")) {
+            const sector = active.id.replace("input-", "");
+            addTask(sector);
+          } else if (active.id === "printTitleInput") {
+            updatePrintTitle();
+          }
+        }
+      }
+    });
+  </script>
+</body>
+</html>
